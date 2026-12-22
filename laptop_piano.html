@@ -1,0 +1,543 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#11131b">
+  <title>Laptop Piano</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: "Segoe UI", "Helvetica Neue", sans-serif;
+      background: #11131b;
+      color: #f3f2ef;
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+      --muted: #898b98;
+      --line: #2b2d38;
+      --accent: #d3a76a;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      min-width: 320px;
+      min-height: 100vh;
+      margin: 0;
+      background:
+        radial-gradient(ellipse at 50% -18%, #343044 0, transparent 48%),
+        #11131b;
+    }
+
+    button, select, input { font: inherit; }
+
+    .app {
+      width: min(1120px, calc(100% - 48px));
+      margin: 0 auto;
+      padding: 48px 0 34px;
+    }
+
+    .topline {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--accent);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: .19em;
+      text-transform: uppercase;
+    }
+
+    .topline::before {
+      width: 23px;
+      height: 1px;
+      background: var(--accent);
+      content: "";
+    }
+
+    h1 {
+      margin: 16px 0 8px;
+      font-size: clamp(36px, 6vw, 58px);
+      font-weight: 500;
+      letter-spacing: -.055em;
+      line-height: 1;
+    }
+
+    .intro {
+      margin: 0;
+      color: #a5a5af;
+      font-size: 15px;
+      line-height: 1.6;
+    }
+
+    .instrument {
+      margin-top: 37px;
+      padding: 22px;
+      border: 1px solid #30313b;
+      border-radius: 14px;
+      background: linear-gradient(145deg, #1d1f29, #191b24 68%);
+      box-shadow: 0 26px 70px #0004, inset 0 1px #ffffff08;
+    }
+
+    .controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      padding: 2px 2px 21px;
+    }
+
+    .readout {
+      display: flex;
+      align-items: center;
+      gap: 13px;
+      min-width: 0;
+    }
+
+    .pulse {
+      width: 9px;
+      height: 9px;
+      flex: 0 0 auto;
+      border-radius: 50%;
+      background: #666873;
+      box-shadow: 0 0 0 4px #ffffff08;
+      transition: background .15s, box-shadow .15s;
+    }
+
+    .pulse.playing {
+      background: #ddad6d;
+      box-shadow: 0 0 13px #ddad6d88, 0 0 0 4px #ddad6d1c;
+    }
+
+    .readout-copy { min-width: 0; }
+
+    .readout-note {
+      overflow: hidden;
+      color: #f2e7d6;
+      font-size: 16px;
+      font-weight: 600;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .readout-hint {
+      margin-top: 3px;
+      color: var(--muted);
+      font-size: 11px;
+    }
+
+    .settings {
+      display: flex;
+      align-items: center;
+      gap: 26px;
+    }
+
+    .control {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .control label, .control-title {
+      color: #a7a8b2;
+      font-size: 12px;
+      white-space: nowrap;
+    }
+
+    select {
+      min-width: 77px;
+      padding: 8px 26px 8px 10px;
+      border: 1px solid #41434f;
+      border-radius: 7px;
+      outline: none;
+      background: #242630;
+      color: #f0eef0;
+      cursor: pointer;
+    }
+
+    select:focus-visible, input:focus-visible, .piano-key:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 3px;
+    }
+
+    .volume {
+      display: grid;
+      grid-template-columns: auto 110px 34px;
+      align-items: center;
+      gap: 9px;
+    }
+
+    input[type="range"] {
+      width: 110px;
+      height: 4px;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .volume-value {
+      color: #d4d1cc;
+      font-size: 11px;
+      text-align: right;
+    }
+
+    .keybed {
+      display: grid;
+      grid-template-columns: repeat(13, minmax(42px, 1fr));
+      gap: 8px;
+      padding: 18px;
+      border: 1px solid #111218;
+      border-radius: 10px;
+      background: linear-gradient(180deg, #15161e, #101117);
+      box-shadow: inset 0 2px 8px #0007;
+    }
+
+    .piano-key {
+      position: relative;
+      display: flex;
+      min-width: 0;
+      min-height: 100px;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 4px 11px;
+      border: 1px solid #d5d3d0;
+      border-radius: 6px;
+      background: linear-gradient(180deg, #faf9f6, #e1dfdc);
+      box-shadow: 0 5px 0 #aaa7a2, 0 8px 8px #0005;
+      color: #282830;
+      cursor: pointer;
+      touch-action: none;
+      user-select: none;
+      transition: transform .07s, background .1s, box-shadow .07s;
+    }
+
+    .piano-key:hover { background: linear-gradient(180deg, #fff, #eee9df); }
+
+    .piano-key:active, .piano-key.active {
+      transform: translateY(4px);
+      border-color: #e4c28e;
+      background: linear-gradient(180deg, #f1dfbf, #d6b77f);
+      box-shadow: 0 1px 0 #9c8058, 0 3px 5px #0006;
+    }
+
+    .key-cap {
+      max-width: 100%;
+      overflow: hidden;
+      color: #62616a;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: .035em;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .key-note {
+      color: #292a32;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .key-number {
+      color: #93919a;
+      font-size: 9px;
+    }
+
+    .legend {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      padding: 17px 3px 1px;
+      color: #92939e;
+      font-size: 11px;
+    }
+
+    .legend strong {
+      color: #c9c7c2;
+      font-weight: 500;
+    }
+
+    .legend-right { text-align: right; }
+
+    kbd {
+      padding: 3px 6px;
+      border: 1px solid #43444e;
+      border-radius: 4px;
+      background: #272832;
+      color: #dedde0;
+      font: inherit;
+      font-size: 10px;
+    }
+
+    @media (max-width: 760px) {
+      .app { width: min(100% - 28px, 600px); padding-top: 32px; }
+      .instrument { margin-top: 27px; padding: 15px; }
+      .controls { align-items: flex-start; flex-direction: column; gap: 18px; }
+      .settings { width: 100%; justify-content: space-between; gap: 12px; }
+      .volume { grid-template-columns: auto minmax(64px, 1fr) 32px; }
+      input[type="range"] { width: 100%; }
+      .keybed { grid-template-columns: repeat(7, minmax(34px, 1fr)); gap: 7px; padding: 12px; }
+      .piano-key { min-height: 86px; }
+    }
+
+    @media (max-width: 420px) {
+      .settings { align-items: flex-start; flex-direction: column; }
+      .volume { width: 100%; }
+      .legend { align-items: flex-start; flex-direction: column; gap: 8px; }
+      .legend-right { text-align: left; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <div class="topline">A little music, anywhere</div>
+    <h1>Laptop Piano</h1>
+    <p class="intro">Your keyboard is the instrument. Pick a key and start playing.</p>
+
+    <section class="instrument" aria-label="Laptop Piano instrument">
+      <div class="controls">
+        <div class="readout" aria-live="polite">
+          <span class="pulse" id="pulse" aria-hidden="true"></span>
+          <div class="readout-copy">
+            <div class="readout-note" id="readout-note">Ready to play</div>
+            <div class="readout-hint" id="readout-hint">Press any mapped key</div>
+          </div>
+        </div>
+        <div class="settings">
+          <div class="control">
+            <label for="octave">Octave</label>
+            <select id="octave" aria-label="Starting octave">
+              <option value="2">2</option>
+              <option value="3" selected>3</option>
+              <option value="4">4</option>
+              <option value="5">5</option>
+              <option value="6">6</option>
+            </select>
+          </div>
+          <div class="volume">
+            <label class="control-title" for="volume">Volume</label>
+            <input id="volume" type="range" min="0" max="100" value="65" aria-label="Volume">
+            <output class="volume-value" id="volume-value" for="volume">65%</output>
+          </div>
+        </div>
+      </div>
+
+      <div class="keybed" id="keybed" aria-label="Mapped piano keys"></div>
+
+      <div class="legend">
+        <span><strong>Keyboard:</strong> use the labeled keys or click the piano</span>
+        <span class="legend-right"><kbd>Tab</kbd> <kbd>Caps Lock</kbd> and <kbd>Enter</kbd> are notes too</span>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (() => {
+      const keyMap = [
+        { code: "Tab", label: "Tab" },
+        { code: "CapsLock", label: "Caps" },
+        { code: "KeyQ", label: "Q" },
+        { code: "KeyW", label: "W" },
+        { code: "KeyE", label: "E" },
+        { code: "KeyR", label: "R" },
+        { code: "KeyT", label: "T" },
+        { code: "KeyY", label: "Y" },
+        { code: "KeyU", label: "U" },
+        { code: "KeyI", label: "I" },
+        { code: "KeyO", label: "O" },
+        { code: "KeyP", label: "P" },
+        { code: "KeyA", label: "A" },
+        { code: "KeyS", label: "S" },
+        { code: "KeyD", label: "D" },
+        { code: "KeyF", label: "F" },
+        { code: "KeyG", label: "G" },
+        { code: "KeyH", label: "H" },
+        { code: "KeyJ", label: "J" },
+        { code: "KeyK", label: "K" },
+        { code: "KeyL", label: "L" },
+        { code: "Semicolon", label: ";" },
+        { code: "BracketLeft", label: "[" },
+        { code: "Quote", label: "'" },
+        { code: "BracketRight", label: "]" },
+        { code: "Enter", label: "Enter" }
+      ];
+      const noteNames = ["C", "C♯", "D", "D♯", "E", "F", "F♯", "G", "G♯", "A", "A♯", "B"];
+      const keybed = document.getElementById("keybed");
+      const octaveControl = document.getElementById("octave");
+      const volumeControl = document.getElementById("volume");
+      const volumeValue = document.getElementById("volume-value");
+      const readoutNote = document.getElementById("readout-note");
+      const readoutHint = document.getElementById("readout-hint");
+      const pulse = document.getElementById("pulse");
+      const keysByCode = new Map();
+      const activeVoices = new Map();
+      let audioContext;
+      let masterGain;
+      let baseOctave = Number(octaveControl.value);
+
+      function describeMidi(midi) {
+        return noteNames[midi % 12] + (Math.floor(midi / 12) - 1);
+      }
+
+      keyMap.forEach((key, index) => {
+        const element = document.createElement("button");
+        const midi = (baseOctave + 1) * 12 + index;
+        element.type = "button";
+        element.className = "piano-key";
+        element.dataset.code = key.code;
+        element.dataset.index = String(index);
+        element.setAttribute("aria-label", key.label + " plays " + describeMidi(midi));
+        element.innerHTML =
+          '<span class="key-cap"></span><span class="key-note"></span><span class="key-number"></span>';
+        element.querySelector(".key-cap").textContent = key.label;
+        element.querySelector(".key-note").textContent = describeMidi(midi);
+        element.querySelector(".key-number").textContent = String(index + 1).padStart(2, "0");
+        keybed.appendChild(element);
+        key.element = element;
+        keysByCode.set(key.code, key);
+
+        element.addEventListener("pointerdown", (event) => {
+          event.preventDefault();
+          element.setPointerCapture(event.pointerId);
+          startNote("pointer:" + key.code, key);
+        });
+        element.addEventListener("pointerup", () => stopNote("pointer:" + key.code));
+        element.addEventListener("pointercancel", () => stopNote("pointer:" + key.code));
+        element.addEventListener("lostpointercapture", () => stopNote("pointer:" + key.code));
+      });
+
+      function getAudio() {
+        if (!audioContext) {
+          const AudioContextConstructor = window.AudioContext || window.webkitAudioContext;
+          if (!AudioContextConstructor) {
+            readoutNote.textContent = "Audio is not supported";
+            readoutHint.textContent = "Try a current version of Edge or Chrome";
+            return null;
+          }
+          audioContext = new AudioContextConstructor();
+          masterGain = audioContext.createGain();
+          masterGain.gain.value = Number(volumeControl.value) / 100 * 0.36;
+          masterGain.connect(audioContext.destination);
+        }
+        if (audioContext.state === "suspended") audioContext.resume();
+        return audioContext;
+      }
+
+      function startNote(source, key) {
+        if (activeVoices.has(source)) return;
+        const context = getAudio();
+        if (!context) return;
+
+        const midi = (baseOctave + 1) * 12 + Number(key.element.dataset.index);
+        const frequency = 440 * Math.pow(2, (midi - 69) / 12);
+        const now = context.currentTime;
+        const envelope = context.createGain();
+        envelope.gain.setValueAtTime(0.0001, now);
+        envelope.gain.exponentialRampToValueAtTime(0.72, now + 0.012);
+        envelope.gain.exponentialRampToValueAtTime(0.24, now + 0.22);
+        envelope.connect(masterGain);
+
+        const fundamental = context.createOscillator();
+        const fundamentalLevel = context.createGain();
+        fundamental.type = "triangle";
+        fundamental.frequency.setValueAtTime(frequency, now);
+        fundamentalLevel.gain.value = 0.82;
+        fundamental.connect(fundamentalLevel);
+        fundamentalLevel.connect(envelope);
+        fundamental.start(now);
+
+        const harmonic = context.createOscillator();
+        const harmonicLevel = context.createGain();
+        harmonic.type = "sine";
+        harmonic.frequency.setValueAtTime(frequency * 2, now);
+        harmonicLevel.gain.value = 0.18;
+        harmonic.connect(harmonicLevel);
+        harmonicLevel.connect(envelope);
+        harmonic.start(now);
+
+        const oscillators = [fundamental, harmonic];
+        const partialGains = [fundamentalLevel, harmonicLevel];
+        let endedCount = 0;
+        oscillators.forEach((oscillator) => {
+          oscillator.addEventListener("ended", () => {
+            oscillator.disconnect();
+            endedCount += 1;
+            if (endedCount === oscillators.length) {
+              partialGains.forEach((gain) => gain.disconnect());
+              envelope.disconnect();
+            }
+          }, { once: true });
+        });
+
+        activeVoices.set(source, { key, midi, envelope, oscillators });
+        key.element.classList.add("active");
+        readoutNote.textContent = describeMidi(midi);
+        readoutHint.textContent = activeVoices.size + (activeVoices.size === 1 ? " note playing" : " notes playing");
+        pulse.classList.add("playing");
+      }
+
+      function stopNote(source) {
+        const voice = activeVoices.get(source);
+        if (!voice) return;
+        activeVoices.delete(source);
+
+        const context = audioContext;
+        const now = context.currentTime;
+        const release = 0.18;
+        voice.envelope.gain.cancelScheduledValues(now);
+        voice.envelope.gain.setValueAtTime(Math.max(voice.envelope.gain.value, 0.0001), now);
+        voice.envelope.gain.exponentialRampToValueAtTime(0.0001, now + release);
+        voice.oscillators.forEach((oscillator) => oscillator.stop(now + release + 0.02));
+
+        const sameKeyStillHeld = Array.from(activeVoices.values()).some((active) => active.key === voice.key);
+        if (!sameKeyStillHeld) voice.key.element.classList.remove("active");
+        if (activeVoices.size === 0) {
+          pulse.classList.remove("playing");
+          readoutHint.textContent = "Press any mapped key";
+        } else {
+          readoutHint.textContent = activeVoices.size + (activeVoices.size === 1 ? " note playing" : " notes playing");
+        }
+      }
+
+      function releaseAll() {
+        Array.from(activeVoices.keys()).forEach(stopNote);
+      }
+
+      document.addEventListener("keydown", (event) => {
+        const key = keysByCode.get(event.code);
+        if (!key) return;
+        event.preventDefault();
+        if (!event.repeat) startNote("keyboard:" + event.code, key);
+      });
+
+      document.addEventListener("keyup", (event) => {
+        if (!keysByCode.has(event.code)) return;
+        event.preventDefault();
+        stopNote("keyboard:" + event.code);
+      });
+
+      window.addEventListener("blur", releaseAll);
+      document.addEventListener("visibilitychange", () => {
+        if (document.hidden) releaseAll();
+      });
+
+      octaveControl.addEventListener("change", () => {
+        baseOctave = Number(octaveControl.value);
+        keyMap.forEach((key, index) => {
+          const note = describeMidi((baseOctave + 1) * 12 + index);
+          key.element.querySelector(".key-note").textContent = note;
+          key.element.setAttribute("aria-label", key.label + " plays " + note);
+        });
+      });
+
+      volumeControl.addEventListener("input", () => {
+        const volume = Number(volumeControl.value);
+        volumeValue.textContent = volume + "%";
+        if (masterGain && audioContext) {
+          masterGain.gain.setTargetAtTime(volume / 100 * 0.36, audioContext.currentTime, 0.015);
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
